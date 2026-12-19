@@ -51,6 +51,9 @@ export function parseImport(raw) {
     if (!record || typeof record.id !== 'string' || !record.id || typeof record.updated_at !== 'string') throw new ImportError('Le fichier contient une entrée incomplète.');
     if (key === 'places' && typeof record.label !== 'string') throw new ImportError('Le fichier contient un lieu incomplet.');
   }
+  for (const category of j.episode_types) {
+    if (category.iconSeries !== undefined && typeof category.iconSeries !== 'string') throw new ImportError('Le fichier contient une catégorie incomplète.');
+  }
   for (const e of j.episodes) if (!e.type_id || !e.occurred_at || !e.occurred_tz || !Number.isInteger(e.intensity) || e.intensity < 1 || e.intensity > 5) throw new ImportError('Le fichier contient un épisode incomplet.');
   if (j.settings != null && (j.settings.id !== 'main' || typeof j.settings.updated_at !== 'string')) throw new ImportError('Les réglages du fichier sont incomplets.');
   return j;

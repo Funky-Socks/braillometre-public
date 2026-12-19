@@ -1,6 +1,7 @@
 import { put, softDelete, restore, uuid } from './db.js';
 import { deviceZone, localParts, zonedToUtc, fmtEpisodeWhen } from './time.js';
 import { DURATION_CHIPS, INTENSITY_LABELS } from './constants.js';
+import { iconUrl } from './series.js';
 
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
@@ -26,15 +27,18 @@ export function renderHistory(ctx) {
   const section = el('section', 'screen on episode-history');
   section.setAttribute('aria-label', 'Historique');
   section.append(el('h1', 'disp', 'Historique'));
-  const types = new Map(ctx.snap.episode_types.map((t) => [t.id, t.label]));
+  const types = new Map(ctx.snap.episode_types.map((t) => [t.id, t]));
   for (const episode of liveEpisodes(ctx.snap)) {
     const row = el('button', 'episode-row'); row.type = 'button';
     row.dataset.episodeId = episode.id;
-    row.append(el('b', '', types.get(episode.type_id) ?? 'Catégorie retirée'));
+    const type = types.get(episode.type_id);
+    row.append(el('b', '', type?.label ?? 'Catégorie retirée'));
     row.append(el('span', '', fmtEpisodeWhen(episode.occurred_at, episode.occurred_tz)));
-    const intensityMeta = el('span', 'episode-history-intensity');
-    const peanut = el('img', 'episode-history-peanut'); peanut.src = new URL(`./peanut/${episode.intensity + 4}.webp`, import.meta.url).href; peanut.alt = ''; peanut.setAttribute('aria-hidden', 'true');
-    intensityMeta.append(peanut, el('span', '', `Intensité ${episode.intensity}/5`)); row.append(intensityMeta);
+    if (episode.intensity != null) {
+      const intensityMeta = el('span', 'episode-history-intensity');
+      const icon = el('img', 'episode-history-peanut'); icon.src = iconUrl(type?.iconSeries, episode.intensity); icon.alt = ''; icon.setAttribute('aria-hidden', 'true');
+      intensityMeta.append(icon, el('span', '', `Intensité ${episode.intensity}/5`)); row.append(intensityMeta);
+    }
     if (episode.note) row.append(el('span', 'episode-note', episode.note));
     row.addEventListener('click', () => openEpisode(ctx, episode));
     section.append(row);
@@ -44,7 +48,7 @@ export function renderHistory(ctx) {
   if (deleted.length) {
     const details = el('details', 'episode-trash'); details.append(el('summary', 'sect disp', `Corbeille · ${deleted.length}`));
     for (const episode of deleted) {
-      const row = el('div', 'episode-trash-row'); row.append(el('span', '', `${types.get(episode.type_id) ?? 'Catégorie retirée'} · ${fmtEpisodeWhen(episode.occurred_at, episode.occurred_tz)}`));
+      const row = el('div', 'episode-trash-row'); row.append(el('span', '', `${types.get(episode.type_id)?.label ?? 'Catégorie retirée'} · ${fmtEpisodeWhen(episode.occurred_at, episode.occurred_tz)}`));
       const button = el('button', 'ghost', 'Restaurer'); button.type = 'button';
       button.addEventListener('click', async () => {
         button.disabled = true;
@@ -119,7 +123,7 @@ export function openEpisode(ctx, episode) {
     try {
       await put('episode_types', item);
       knownTypes.push(item);
-      const option = el('option', '', item.label); option.value = item.id; catSelect.append(option); catSelect.disabled = false; catSelect.value = item.id;
+      const option = el('option', '', item.label); option.value = item.id; catSelect.append(option); catSelect.disabled = false; catSelect.value = item.id; catSelect.dispatchEvent(new Event('change'));
       save.disabled = false;
       emptyCategoryMessage?.remove();
       categoryName.node.blur();
@@ -135,13 +139,18 @@ export function openEpisode(ctx, episode) {
   const scale = el('div', 'scale'); scale.setAttribute('role', 'group'); scale.setAttribute('aria-label', 'Intensité');
   let intensity = episode?.intensity || 0;
   const intensityButtons = [];
+  const iconForSelectedType = (n) => {
+    const type = knownTypes.find((item) => item.id === catSelect.value);
+    return iconUrl(type?.iconSeries, n);
+  };
   INTENSITY_LABELS.forEach((label, index) => {
     const n = index + 1; const button = el('button', 'sc' + (intensity === n ? ' on' : '')); button.type = 'button'; button.title = label; button.setAttribute('aria-label', `${n} sur 5 : ${label}`); button.setAttribute('aria-pressed', String(intensity === n));
-    const sticker = el('img', 'episode-peanut'); sticker.src = new URL(`./peanut/${n + 4}.webp`, import.meta.url).href; sticker.alt = ''; sticker.setAttribute('aria-hidden', 'true');
+    const sticker = el('img', 'episode-peanut'); sticker.src = iconForSelectedType(n); sticker.alt = ''; sticker.setAttribute('aria-hidden', 'true');
     button.append(sticker, el('span', 'episode-intensity-number', String(n)));
     button.addEventListener('click', () => { intensity = n; clearFeedback(); intensityButtons.forEach((b, i) => { b.classList.toggle('on', i + 1 === n); b.setAttribute('aria-pressed', String(i + 1 === n)); }); });
     intensityButtons.push(button); scale.append(button);
   }); form.append(scale);
+  catSelect.addEventListener('change', () => intensityButtons.forEach((button, index) => { button.querySelector('img').src = iconForSelectedType(index + 1); }));
 
   const date = input('date', `${initialDate.year}-${String(initialDate.month).padStart(2, '0')}-${String(initialDate.day).padStart(2, '0')}`, 'Date');
   const time = input('time', `${String(initialDate.hour).padStart(2, '0')}:${String(initialDate.minute).padStart(2, '0')}`, 'Heure');

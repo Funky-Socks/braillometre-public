@@ -1,6 +1,6 @@
 /* Braillomètre offline shell. Keep this list in sync with web/ using
  * tools/update-sw-cache.mjs after adding a module or asset. */
-const CACHE_NAME = "braillo-8c418d3087bc";
+const CACHE_NAME = "braillo-115ccb7397b8";
 const CACHE_PREFIX = "braillo-";
 const APP_ROOT = new URL("./", self.registration.scope);
 // BEGIN PRECACHE
@@ -44,9 +44,54 @@ const PRECACHE = [
   "./peanut/7.webp",
   "./peanut/8.webp",
   "./peanut/9.webp",
+  "./peanut/series/1-0.webp",
+  "./peanut/series/1-1.webp",
+  "./peanut/series/1-2.webp",
+  "./peanut/series/1-3.webp",
+  "./peanut/series/10-0.webp",
+  "./peanut/series/10-1.webp",
+  "./peanut/series/10-2.webp",
+  "./peanut/series/10-3.webp",
+  "./peanut/series/11-0.webp",
+  "./peanut/series/11-1.webp",
+  "./peanut/series/11-2.webp",
+  "./peanut/series/11-3.webp",
+  "./peanut/series/12-0.webp",
+  "./peanut/series/12-1.webp",
+  "./peanut/series/12-2.webp",
+  "./peanut/series/12-3.webp",
+  "./peanut/series/13-0.webp",
+  "./peanut/series/13-1.webp",
+  "./peanut/series/13-2.webp",
+  "./peanut/series/13-3.webp",
+  "./peanut/series/14-0.webp",
+  "./peanut/series/14-1.webp",
+  "./peanut/series/14-2.webp",
+  "./peanut/series/14-3.webp",
+  "./peanut/series/15-0.webp",
+  "./peanut/series/15-1.webp",
+  "./peanut/series/15-2.webp",
+  "./peanut/series/15-3.webp",
+  "./peanut/series/16-0.webp",
+  "./peanut/series/16-1.webp",
+  "./peanut/series/16-2.webp",
+  "./peanut/series/16-3.webp",
+  "./peanut/series/2-0.webp",
+  "./peanut/series/2-1.webp",
+  "./peanut/series/2-2.webp",
+  "./peanut/series/2-3.webp",
+  "./peanut/series/3-0.webp",
+  "./peanut/series/3-1.webp",
+  "./peanut/series/3-2.webp",
+  "./peanut/series/3-3.webp",
+  "./peanut/series/4-0.webp",
+  "./peanut/series/4-1.webp",
+  "./peanut/series/4-2.webp",
+  "./peanut/series/4-3.webp",
+  "./series.js",
   "./stats.js",
   "./styles.css",
-  "./time.js",
+  "./time.js"
 ];
 // END PRECACHE
 

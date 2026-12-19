@@ -284,3 +284,17 @@ main{min-width:0}
 @font-face{font-family:Fraunces;src:url('./fonts/Fraunces.ttf') format('truetype');font-display:swap;font-weight:100 900}
 @font-face{font-family:Archivo;src:url('./fonts/Archivo.ttf') format('truetype');font-display:swap;font-weight:100 900}
 @font-face{font-family:Fraunces;src:url('./fonts/Fraunces.ttf') format('truetype');font-display:swap;font-weight:100 900}
+
+/* Catégorie : choisir une série d'icônes avec aperçu des cinq intensités. */
+.category-series{border:0;border-top:2px dashed var(--rule);margin:14px 0 16px;padding:12px 0 0;min-width:0}
+.category-series legend{font-family:'Fraunces',Georgia,serif;font-weight:700;padding:0 6px 0 0;color:var(--ink)}
+.series-list{display:grid;gap:8px}
+.series-choice{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:2px solid var(--rule);border-radius:12px;background:var(--card);padding:9px 11px;color:var(--ink);font:inherit}
+.series-choice.on{border-color:var(--ditto);background:color-mix(in srgb,var(--ditto) 10%,var(--card))}
+.series-choice>span:first-child{font-size:13px;font-weight:700}
+.series-preview{display:flex;align-items:center;gap:4px;flex:none}
+.series-preview img,.category-icon,.episode-icon{display:block;object-fit:contain}
+.series-preview img{width:25px;height:25px}
+.category-icon{width:26px;height:26px;flex:none}
+.episode-icon{width:40px;height:40px}
+@media(max-width:360px){.series-choice{align-items:flex-start;flex-direction:column}.series-preview{gap:8px}}

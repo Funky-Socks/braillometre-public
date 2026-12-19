@@ -248,6 +248,13 @@ button:disabled{opacity:.45;cursor:default}
 .places-label{display:block;font-weight:700;margin:12px 0 7px}
 .places-error{min-height:1.5em;margin:8px 0 0;color:var(--stamp);font-size:14px}
 .places-empty{margin-top:20px}
+.peanut-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 18px}
+.peanut-choice{display:flex;min-width:0;min-height:82px;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px;border:2px solid var(--rule);border-radius:12px;background:var(--field);font-size:11px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.peanut-choice[data-peanut="auto"]{grid-column:1/-1;min-height:46px;flex-direction:row;gap:10px;padding:4px 12px;font-size:13px}
+.peanut-choice img{display:block;width:48px;height:48px;object-fit:contain}
+.peanut-choice.on{border-color:var(--ditto);box-shadow:inset 0 0 0 1px var(--ditto)}
+.peanut-auto{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--card);color:var(--ditto);font-weight:800;font-size:14px}
+.peanut-choice[data-peanut="auto"] .peanut-auto{width:30px;height:30px;border-radius:50%;font-size:11px}
 .chip.archived{opacity:.7;border-style:dashed;font-size:13px}
 .editrow{margin-top:12px;padding-top:12px;border-top:2px dashed var(--rule)}
 .mapstub{height:170px;display:grid;place-items:center;color:var(--soft);font-size:13.5px;background:var(--water)}

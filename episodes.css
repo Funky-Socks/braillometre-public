@@ -1,6 +1,11 @@
 .episode-sheet { z-index: 30; overflow-y: auto; overflow-x: hidden; align-items: flex-start; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); box-sizing: border-box; }
 .episode-form { box-sizing: border-box; width: min(100%, 560px); min-width: 0; max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; margin: auto; padding: 16px 20px max(18px, env(safe-area-inset-bottom)); }
 .episode-form h2 { font-size: 26px; margin: 2px 0 12px; }
+.episode-form-feedback { display: flex; align-items: center; gap: 7px; min-height: 28px; margin: -6px 0 2px; color: var(--soft); font-size: 13px; }
+.episode-form-feedback .episode-status-peanut { visibility: hidden; }
+.episode-status-peanut { display: block; width: 26px; height: 26px; flex: 0 0 26px; object-fit: contain; }
+.episode-peanut-status { display: inline-flex; align-items: center; gap: 5px; color: var(--soft); font-size: 12px; font-weight: 650; }
+.episode-peanut-status .episode-status-peanut { width: 22px; height: 22px; flex-basis: 22px; }
 .episode-form .field { display: grid; gap: 6px; min-width: 0; margin: 10px 0; color: var(--soft); font-size: 14px; }
 .episode-form .field > span, .episode-form .field-label { color: var(--ink); font-weight: 750; }
 .episode-form .inp { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 18%, transparent)); border-radius: 12px; padding: 8px 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }

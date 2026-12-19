@@ -16,6 +16,11 @@ const input = (type, value, label) => {
   const node = el('input', 'inp'); node.type = type; node.value = value; wrap.append(node);
   return { wrap, node };
 };
+const peanutStatus = (number, message) => {
+  const status = el('span', 'episode-peanut-status'); status.setAttribute('role', 'status');
+  const image = el('img', 'episode-status-peanut'); image.src = new URL(`./peanut/${number}.webp`, import.meta.url).href; image.alt = ''; image.setAttribute('aria-hidden', 'true');
+  status.append(image, el('span', '', message)); return status;
+};
 
 export function renderHistory(ctx) {
   const section = el('section', 'screen on episode-history');
@@ -24,6 +29,7 @@ export function renderHistory(ctx) {
   const types = new Map(ctx.snap.episode_types.map((t) => [t.id, t.label]));
   for (const episode of liveEpisodes(ctx.snap)) {
     const row = el('button', 'episode-row'); row.type = 'button';
+    row.dataset.episodeId = episode.id;
     row.append(el('b', '', types.get(episode.type_id) ?? 'Catégorie retirée'));
     row.append(el('span', '', fmtEpisodeWhen(episode.occurred_at, episode.occurred_tz)));
     const intensityMeta = el('span', 'episode-history-intensity');
@@ -40,7 +46,13 @@ export function renderHistory(ctx) {
     for (const episode of deleted) {
       const row = el('div', 'episode-trash-row'); row.append(el('span', '', `${types.get(episode.type_id) ?? 'Catégorie retirée'} · ${fmtEpisodeWhen(episode.occurred_at, episode.occurred_tz)}`));
       const button = el('button', 'ghost', 'Restaurer'); button.type = 'button';
-      button.addEventListener('click', async () => { button.disabled = true; try { await restore(episode.id); await ctx.reload(); ctx.toast('Épisode restauré.'); } catch { button.disabled = false; ctx.toast('Impossible de restaurer cet épisode.'); } });
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          await restore(episode.id); await ctx.reload();
+          document.querySelector(`[data-episode-id="${CSS.escape(episode.id)}"]`)?.append(peanutStatus(15, 'Épisode restauré.'));
+        } catch { button.disabled = false; ctx.toast('Impossible de restaurer cet épisode.'); }
+      });
       row.append(button); details.append(row);
     }
     section.append(details);
@@ -59,6 +71,15 @@ export function openEpisode(ctx, episode) {
   const modal = el('div', 'sheet on episode-sheet'); modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-labelledby', 'episode-title');
   const form = el('form', 'sheet-in episode-form');
   const title = el('h2', 'disp', editing ? 'Modifier un épisode' : 'Noter un épisode'); title.id = 'episode-title'; title.tabIndex = -1; form.append(title);
+  const feedback = el('div', 'episode-form-feedback'); feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+  const feedbackImage = el('img', 'episode-status-peanut'); feedbackImage.alt = ''; feedbackImage.setAttribute('aria-hidden', 'true');
+  const feedbackText = el('span'); feedback.append(feedbackImage, feedbackText); form.append(feedback);
+  const showFeedback = (sticker, message, kind) => {
+    feedback.dataset.kind = kind; feedbackImage.src = new URL(`./peanut/${sticker}.webp`, import.meta.url).href; feedbackImage.style.visibility = 'visible'; feedbackText.textContent = message;
+    const rect = feedback.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) feedback.scrollIntoView({ block: 'nearest' });
+  };
+  const clearFeedback = () => { delete feedback.dataset.kind; feedbackImage.style.visibility = 'hidden'; feedbackText.textContent = ''; };
   const emptyCategoryMessage = !types.length ? el('p', 'empty episode-category-empty', 'Aucune catégorie active. Tu peux en créer une ici pour continuer.') : null;
   if (emptyCategoryMessage) form.append(emptyCategoryMessage);
 
@@ -118,7 +139,7 @@ export function openEpisode(ctx, episode) {
     const n = index + 1; const button = el('button', 'sc' + (intensity === n ? ' on' : '')); button.type = 'button'; button.title = label; button.setAttribute('aria-label', `${n} sur 5 : ${label}`); button.setAttribute('aria-pressed', String(intensity === n));
     const sticker = el('img', 'episode-peanut'); sticker.src = new URL(`./peanut/${n + 4}.webp`, import.meta.url).href; sticker.alt = ''; sticker.setAttribute('aria-hidden', 'true');
     button.append(sticker, el('span', 'episode-intensity-number', String(n)));
-    button.addEventListener('click', () => { intensity = n; intensityButtons.forEach((b, i) => { b.classList.toggle('on', i + 1 === n); b.setAttribute('aria-pressed', String(i + 1 === n)); }); });
+    button.addEventListener('click', () => { intensity = n; clearFeedback(); intensityButtons.forEach((b, i) => { b.classList.toggle('on', i + 1 === n); b.setAttribute('aria-pressed', String(i + 1 === n)); }); });
     intensityButtons.push(button); scale.append(button);
   }); form.append(scale);
 
@@ -221,9 +242,9 @@ export function openEpisode(ctx, episode) {
   modal.addEventListener('click', (event) => { if (event.target === modal) close(); }); document.addEventListener('keydown', escape);
   form.addEventListener('submit', async (event) => {
     event.preventDefault(); if (save.disabled) return;
-    if (!intensity) { ctx.toast('Choisis une intensité.'); scale.scrollIntoView({ block: 'center' }); return; }
-    if (!catSelect.value) { ctx.toast('Choisis une catégorie.'); return; }
-    if (!date.node.value || !time.node.value) { ctx.toast('Choisis une date et une heure.'); return; }
+    if (!intensity) { showFeedback(10, 'Choisis une intensité.', 'validation'); return; }
+    if (!catSelect.value) { showFeedback(10, 'Choisis une catégorie.', 'validation'); return; }
+    if (!date.node.value || !time.node.value) { showFeedback(10, 'Choisis une date et une heure.', 'validation'); return; }
     const [year, month, day] = date.node.value.split('-').map(Number); const [hour, minute] = time.node.value.split(':').map(Number);
     const now = new Date().toISOString(); const selectedPlace = knownPlaces.find((p) => p.id === place.value);
     const record = { ...(episode || {}), id: episode?.id || uuid(), type_id: catSelect.value, trigger_id: trigger.value || null,
@@ -238,8 +259,10 @@ export function openEpisode(ctx, episode) {
       close();
       try { await ctx.reload(); ctx.toast(editing ? 'Épisode modifié.' : 'Épisode enregistré.'); }
       catch { ctx.toast('Épisode enregistré, mais l’affichage n’a pas pu être actualisé.'); }
-    } catch { save.disabled = cancel.disabled = false; ctx.toast('Impossible d’enregistrer. Tes réponses sont encore là.'); }
+    } catch { save.disabled = cancel.disabled = false; showFeedback(12, 'Impossible d’enregistrer. Tes réponses sont encore là.', 'save-error'); }
   });
+  form.addEventListener('input', clearFeedback);
+  form.addEventListener('change', clearFeedback);
   modal.append(form); document.body.append(modal); title.focus({ preventScroll: true });
   return modal;
 }

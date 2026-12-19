@@ -1,12 +1,13 @@
 /* Braillomètre offline shell. Keep this list in sync with web/ using
  * tools/update-sw-cache.mjs after adding a module or asset. */
-const CACHE_NAME = "braillo-fccdf359af71";
+const CACHE_NAME = "braillo-8c418d3087bc";
 const CACHE_PREFIX = "braillo-";
 const APP_ROOT = new URL("./", self.registration.scope);
 // BEGIN PRECACHE
 const PRECACHE = [
   "./",
   "./app.js",
+  "./apple-touch-icon.png",
   "./backup.css",
   "./backup.js",
   "./constants.js",
@@ -17,10 +18,14 @@ const PRECACHE = [
   "./fonts/Archivo.ttf",
   "./fonts/Fraunces-OFL.txt",
   "./fonts/Fraunces.ttf",
+  "./icons/apple-touch-icon.png",
   "./icons/flaque-180.png",
   "./icons/flaque-192.png",
   "./icons/flaque-512.png",
   "./icons/flaque-favicon.png",
+  "./icons/icon-180.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
   "./index.html",
   "./manifest.webmanifest",
   "./peanut/1.webp",

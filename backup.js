@@ -12,8 +12,10 @@ export class ImportError extends Error {}
 
 export function buildExport(s, now = new Date()) {
   return { app: APP, format: FORMAT, exported_at: now.toISOString(),
-    episode_types: s.episode_types, triggers: s.triggers, places: s.places,
-    episodes: s.episodes.filter((e) => e.deleted_at === null), settings: s.settings };
+    episode_types: s.episode_types, triggers: s.triggers,
+    // Coordinates were part of the historic schema; manual places carry labels only.
+    places: s.places.map(({ id, label, updated_at }) => ({ id, label, updated_at })),
+    episodes: s.episodes.filter((e) => e.deleted_at === null).map(({ raw_lat, raw_lng, ...episode }) => episode), settings: s.settings };
 }
 
 const csvCell = (v) => {
@@ -47,6 +49,7 @@ export function parseImport(raw) {
   for (const k of ['episode_types', 'triggers', 'places', 'episodes']) if (!Array.isArray(j[k])) throw new ImportError('Le fichier est incomplet.');
   for (const key of ['episode_types', 'triggers', 'places', 'episodes']) for (const record of j[key]) {
     if (!record || typeof record.id !== 'string' || !record.id || typeof record.updated_at !== 'string') throw new ImportError('Le fichier contient une entrée incomplète.');
+    if (key === 'places' && typeof record.label !== 'string') throw new ImportError('Le fichier contient un lieu incomplet.');
   }
   for (const e of j.episodes) if (!e.type_id || !e.occurred_at || !e.occurred_tz || !Number.isInteger(e.intensity) || e.intensity < 1 || e.intensity > 5) throw new ImportError('Le fichier contient un épisode incomplet.');
   if (j.settings != null && (j.settings.id !== 'main' || typeof j.settings.updated_at !== 'string')) throw new ImportError('Les réglages du fichier sont incomplets.');
@@ -58,13 +61,13 @@ export function planMerge(current, incoming) {
     const byId = new Map(cur.map((r) => [r.id, r]));
     return inc.filter((r) => { const c = byId.get(r.id); return !c || (r.updated_at ?? '') > (c.updated_at ?? ''); });
   };
-  const episodes = pick(current.episodes, incoming.episodes.map((e) => ({ ...e, visibility: 'private' })));
+  const episodes = pick(current.episodes, incoming.episodes.map(({ raw_lat, raw_lng, ...e }) => ({ ...e, raw_lat: null, raw_lng: null, visibility: 'private' })));
   const known = new Set(current.episode_types.map((t) => t.id));
   let next = current.episode_types.reduce((m, t) => Math.max(m, t.sort_order + 1), 0);
   const episode_types = pick(current.episode_types, incoming.episode_types)
     .sort((a, b) => a.sort_order - b.sort_order).map((t) => known.has(t.id) ? t : { ...t, sort_order: next++ });
   const triggers = pick(current.triggers, incoming.triggers);
-  const places = pick(current.places, incoming.places);
+  const places = pick(current.places, incoming.places).map(({ id, label, updated_at }) => ({ id, label, updated_at }));
   const writes = { episodes, episode_types, triggers, places };
   if (!current.settings && incoming.settings) writes.settings = [{ ...incoming.settings, id: 'main' }];
   const groups = [

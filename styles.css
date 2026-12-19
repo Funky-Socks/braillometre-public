@@ -232,6 +232,15 @@ button:disabled{opacity:.45;cursor:default}
   border:2px dashed var(--rule);border-radius:12px;padding:10px 12px;margin-bottom:14px;background:var(--field)}
 .linkish{color:var(--soft);font-size:13px;text-decoration:underline;padding:10px 0;min-height:44px}
 .empty-line{color:var(--soft);font-size:14px;margin:4px 0 10px}
+.places-title{font-size:30px;line-height:1.12;margin:4px 0 6px;overflow-wrap:anywhere}
+.places-intro{color:var(--soft);margin:0 0 14px;overflow-wrap:anywhere}
+.places-list{display:grid;gap:10px;margin-top:18px}
+.place-edit{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;text-align:left;background:var(--field);border:2px solid var(--rule);border-radius:13px}
+.place-edit>span:first-child{min-width:0;overflow-wrap:anywhere}
+.place-arrow{flex:none;color:var(--soft);font-size:28px;line-height:1}
+.places-label{display:block;font-weight:700;margin:12px 0 7px}
+.places-error{min-height:1.5em;margin:8px 0 0;color:var(--stamp);font-size:14px}
+.places-empty{margin-top:20px}
 .chip.archived{opacity:.7;border-style:dashed;font-size:13px}
 .editrow{margin-top:12px;padding-top:12px;border-top:2px dashed var(--rule)}
 .mapstub{height:170px;display:grid;place-items:center;color:var(--soft);font-size:13.5px;background:var(--water)}

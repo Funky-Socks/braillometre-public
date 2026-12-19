@@ -1,6 +1,6 @@
 /* Braillomètre offline shell. Keep this list in sync with web/ using
  * tools/update-sw-cache.mjs after adding a module or asset. */
-const CACHE_NAME = "braillo-a39de150df83";
+const CACHE_NAME = "braillo-0aecbc274380";
 const CACHE_PREFIX = "braillo-";
 const APP_ROOT = new URL("./", self.registration.scope);
 // BEGIN PRECACHE

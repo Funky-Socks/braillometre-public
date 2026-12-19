@@ -6,6 +6,7 @@ const DB_VERSION = 1;
 export const TRASH_DAYS = 30;
 
 let dbp = null;
+let migrationP = null;
 
 export function openDb() {
   if (dbp) return dbp;
@@ -72,11 +73,48 @@ export async function putMany(records) {
   await done(tx);
 }
 
+const placeKey = (label) => String(label ?? '').trim().replace(/\s+/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+const stablePlaceId = (key) => {
+  let hash = 2166136261;
+  for (const ch of key) { hash ^= ch.codePointAt(0); hash = Math.imul(hash, 16777619); }
+  return `manual-place-${(hash >>> 0).toString(16).padStart(8, '0')}`;
+};
+
+/** Materialize legacy labels as reusable manual places, without deleting records. */
+export async function migrateLegacyPlaces(data) {
+  const places = [...(data.places ?? [])], episodes = [...(data.episodes ?? [])];
+  const byLabel = new Map(), ids = new Set(places.map((p) => p.id));
+  for (const place of places) { const key = placeKey(place.label); if (key && !byLabel.has(key)) byLabel.set(key, place); }
+  const additions = [], updates = [];
+  for (const episode of episodes) {
+    if (episode.deleted_at) continue;
+    const label = typeof episode.place_label === 'string' ? episode.place_label.trim().replace(/\s+/g, ' ') : '';
+    const key = placeKey(label);
+    if (episode.place_id || !label || key === 'juste cette fois') continue;
+    let place = byLabel.get(key);
+    if (!place) {
+      const base = stablePlaceId(key); let id = base, suffix = 2;
+      while (ids.has(id)) id = `${base}-${suffix++}`;
+      place = { id, label, updated_at: episode.updated_at || new Date().toISOString() };
+      ids.add(id); byLabel.set(key, place); places.push(place); additions.push(place);
+    }
+    // Re-read before writing so a concurrent edit with a newer place choice is not clobbered.
+    const current = await get('episodes', episode.id);
+    if (!current || current.place_id || placeKey(current.place_label) !== key || current.deleted_at) continue;
+    const updated = { ...current, place_id: place.id };
+    updates.push(updated); episode.place_id = place.id;
+  }
+  if (additions.length || updates.length) await putMany({ ...(additions.length ? { places: additions } : {}), ...(updates.length ? { episodes: updates } : {}) });
+  return { ...data, places, episodes, migratedPlaces: additions.length };
+}
+
 export async function snapshot() {
   const [settings, episode_types, triggers, places, episodes] = await Promise.all([
     get('settings', 'main'), getAll('episode_types'), getAll('triggers'), getAll('places'), getAll('episodes'),
   ]);
-  return { settings: settings ?? null, episode_types, triggers, places, episodes };
+  const data = { settings: settings ?? null, episode_types, triggers, places, episodes };
+  migrationP = (migrationP ?? Promise.resolve()).then(() => migrateLegacyPlaces(data));
+  try { return await migrationP; } finally { migrationP = null; }
 }
 
 /** « Tout effacer » — every store, trash included. */

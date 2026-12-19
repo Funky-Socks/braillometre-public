@@ -141,25 +141,47 @@ export function openEpisode(ctx, episode) {
   addTrigger.addEventListener('click', async () => { const label = window.prompt('Nom du déclencheur'); if (!label?.trim()) return; const now = new Date().toISOString(); const item = { id: uuid(), label: label.trim(), archived: false, updated_at: now }; try { await put('triggers', item); await ctx.reload(); const o = el('option', '', item.label); o.value = item.id; trigger.append(o); trigger.value = item.id; } catch { ctx.toast('Impossible de créer ce déclencheur.'); } });
   triggerLabel.append(trigger, addTrigger); trigger.value = episode?.trigger_id || ''; details.append(triggerLabel);
 
-  const placeLabel = el('label', 'field'); placeLabel.append(el('span', '', 'Lieu (facultatif)'));
+  const placeField = el('label', 'field'); placeField.append(el('span', '', 'Lieu (facultatif)'));
   const place = el('select', 'inp');
-  for (const [value, label] of [['', 'Aucun'], ['once', 'Juste cette fois'], ...ctx.snap.places.map((p) => [p.id, p.label])]) { const o = el('option', '', label); o.value = value; place.append(o); }
-  if (episode?.place_id && !ctx.snap.places.some((p) => p.id === episode.place_id)) { const o = el('option', '', 'Lieu retiré'); o.value = episode.place_id; place.append(o); }
-  place.value = episode?.place_id || (episode?.place_label ? 'once' : ''); placeLabel.append(place);
-  const customPlace = input('text', episode?.place_label && episode.place_label !== 'Juste cette fois' ? episode.place_label : '', 'Précision sur le lieu (facultatif)');
-  customPlace.wrap.hidden = place.value !== 'once';
-  place.addEventListener('change', () => { customPlace.wrap.hidden = place.value !== 'once'; }); placeLabel.append(customPlace.wrap);
-  const addPlace = el('button', 'ghost', 'Créer un lieu avec ma position'); addPlace.type = 'button';
-  addPlace.addEventListener('click', () => {
-    if (!navigator.geolocation) { ctx.toast('La géolocalisation est indisponible.'); return; }
-    const label = window.prompt('Nom du lieu'); if (!label?.trim()) return;
-    addPlace.disabled = true;
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-      const now = new Date().toISOString(); const item = { id: uuid(), label: label.trim(), lat: coords.latitude, lng: coords.longitude, radius_m: 150, tz: deviceZone(), shareable: false, updated_at: now };
-      try { await put('places', item); await ctx.reload(); const o = el('option', '', item.label); o.value = item.id; place.append(o); place.value = item.id; } catch { ctx.toast('Impossible de créer ce lieu.'); }
-      finally { addPlace.disabled = false; }
-    }, () => { addPlace.disabled = false; ctx.toast('Position refusée ou indisponible. Tu peux continuer sans lieu.'); }, { enableHighAccuracy: false, timeout: 10000 });
-  }); placeLabel.append(addPlace); details.append(placeLabel);
+  const noPlace = el('option', '', 'Aucun lieu'); noPlace.value = ''; place.append(noPlace);
+  const knownPlaces = [...ctx.snap.places];
+  for (const item of knownPlaces) { const option = el('option', '', item.label); option.value = item.id; place.append(option); }
+  let legacyPlaceValue = null;
+  if (episode && !knownPlaces.some((item) => item.id === episode.place_id) && (episode.place_label || episode.place_id)) {
+    legacyPlaceValue = episode.place_id || '__legacy_place__';
+    if (!knownPlaces.some((item) => item.id === legacyPlaceValue)) { const option = el('option', '', episode.place_label || 'Lieu retiré'); option.value = legacyPlaceValue; place.append(option); }
+  }
+  place.value = episode?.place_id || (episode?.place_label ? legacyPlaceValue : ''); placeField.append(place);
+  const addPlace = el('button', 'ghost', 'Créer un lieu'); addPlace.type = 'button';
+  const placePanel = el('div', 'episode-category-create episode-place-create'); placePanel.hidden = true;
+  const placeName = input('text', '', 'Nom du lieu'); placeName.node.maxLength = 40; placeName.node.autocomplete = 'off';
+  const placeError = el('p', 'episode-category-error'); placeError.setAttribute('role', 'alert'); placeError.hidden = true;
+  const placeActions = el('div', 'episode-category-actions'); const placeSave = el('button', 'cta', 'Ajouter le lieu'); placeSave.type = 'button';
+  const placeCancel = el('button', 'ghost', 'Annuler'); placeCancel.type = 'button';
+  placeActions.append(placeCancel, placeSave); placePanel.append(placeName.wrap, placeError, placeActions);
+  const showPlaceError = (message) => { placeError.textContent = message; placeError.hidden = false; };
+  addPlace.addEventListener('click', () => { placePanel.hidden = !placePanel.hidden; if (!placePanel.hidden) placeName.node.focus({ preventScroll: true }); else addPlace.focus({ preventScroll: true }); });
+  placeCancel.addEventListener('click', () => { placeName.node.blur(); placePanel.hidden = true; placeName.node.value = ''; placeError.hidden = true; addPlace.focus({ preventScroll: true }); });
+  placeName.node.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); placeSave.click(); } });
+  let placeSaving = false;
+  placeSave.addEventListener('click', async () => {
+    if (placeSaving) return;
+    const label = placeName.node.value.trim();
+    if (!label) { showPlaceError('Écris un nom pour le lieu.'); placeName.node.focus({ preventScroll: true }); return; }
+    const normalize = (value) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+    if (knownPlaces.some((item) => normalize(item.label) === normalize(label))) { showPlaceError('Ce lieu existe déjà.'); placeName.node.focus({ preventScroll: true }); return; }
+    placeSaving = true; placeSave.disabled = placeCancel.disabled = addPlace.disabled = true; save.disabled = true; placeError.hidden = true;
+    const item = { id: uuid(), label, updated_at: new Date().toISOString() };
+    try {
+      await put('places', item); knownPlaces.push(item);
+      const option = el('option', '', item.label); option.value = item.id; place.append(option); place.value = item.id;
+      placeName.node.blur(); placePanel.hidden = true; placeName.node.value = '';
+      try { await ctx.reload(); ctx.toast('Lieu créé.'); }
+      catch { ctx.toast('Lieu créé. L’affichage n’a pas pu être actualisé.'); }
+    } catch { showPlaceError('Impossible de créer le lieu. Réessaie.'); placeName.node.focus({ preventScroll: true }); }
+    finally { placeSaving = false; placeSave.disabled = placeCancel.disabled = addPlace.disabled = false; save.disabled = !catSelect.value; if (placePanel.hidden) addPlace.focus({ preventScroll: true }); }
+  });
+  details.append(placeField, addPlace, placePanel);
 
   const note = el('label', 'field'); note.append(el('span', '', 'Note (facultative)'));
   const textarea = el('textarea', 'inp'); textarea.rows = 3; textarea.maxLength = 4000; textarea.value = episode?.note ?? ''; note.append(textarea); details.append(note);
@@ -184,6 +206,10 @@ export function openEpisode(ctx, episode) {
       if (categorySaving) return;
       categoryName.node.blur(); categoryPanel.hidden = true; categoryName.node.value = ''; categoryError.hidden = true; createCategoryButton.focus({ preventScroll: true }); return;
     }
+    if (!placePanel.hidden) {
+      if (placeSaving) return;
+      placeName.node.blur(); placePanel.hidden = true; placeName.node.value = ''; placeError.hidden = true; addPlace.focus({ preventScroll: true }); return;
+    }
     if (details.open) { details.open = false; details.querySelector('summary')?.focus({ preventScroll: true }); return; }
     close();
   }
@@ -194,13 +220,12 @@ export function openEpisode(ctx, episode) {
     if (!catSelect.value) { ctx.toast('Choisis une catégorie.'); return; }
     if (!date.node.value || !time.node.value) { ctx.toast('Choisis une date et une heure.'); return; }
     const [year, month, day] = date.node.value.split('-').map(Number); const [hour, minute] = time.node.value.split(':').map(Number);
-    const now = new Date().toISOString(); const selectedPlace = ctx.snap.places.find((p) => p.id === place.value);
+    const now = new Date().toISOString(); const selectedPlace = knownPlaces.find((p) => p.id === place.value);
     const record = { ...(episode || {}), id: episode?.id || uuid(), type_id: catSelect.value, trigger_id: trigger.value || null,
       occurred_at: episode && date.node.value === originalDateInput && time.node.value === originalTimeInput ? episode.occurred_at : zonedToUtc(year, month, day, hour, minute, zone), occurred_tz: zone, logged_at: episode?.logged_at || now,
-      place_id: selectedPlace?.id || null,
-      place_label: place.value === 'once' ? (customPlace.node.value.trim() || 'Juste cette fois') : null,
-      raw_lat: selectedPlace ? null : ((place.value === (episode?.place_id || '') || (place.value === 'once' && Boolean(episode?.place_label))) ? episode?.raw_lat ?? null : null),
-      raw_lng: selectedPlace ? null : ((place.value === (episode?.place_id || '') || (place.value === 'once' && Boolean(episode?.place_label))) ? episode?.raw_lng ?? null : null),
+      place_id: selectedPlace?.id || (place.value === legacyPlaceValue ? episode?.place_id ?? null : null),
+      place_label: place.value === legacyPlaceValue ? episode?.place_label ?? null : null,
+      raw_lat: null, raw_lng: null,
       intensity, duration_minutes: minutes, note: textarea.value.trim() || null, visibility: 'private', deleted_at: null, updated_at: now };
     save.disabled = cancel.disabled = true;
     try {

@@ -114,14 +114,16 @@ export function openEpisode(ctx, episode) {
   const originalDateInput = date.node.value; const originalTimeInput = time.node.value;
   const dateRow = el('div', 'row2'); dateRow.append(date.wrap, time.wrap); form.append(dateRow);
 
-  form.append(el('div', 'field-label', 'Durée (facultative)'));
+  const details = el('details', 'episode-details'); details.open = editing;
+  details.append(el('summary', '', 'Ajouter des détails facultatifs'));
+  details.append(el('div', 'field-label', 'Durée (facultative)'));
   const duration = el('div', 'chips'); duration.setAttribute('role', 'group'); duration.setAttribute('aria-label', 'Durée');
   let minutes = episode?.duration_minutes ?? null;
   const durationButtons = [];
   DURATION_CHIPS.forEach((chip) => {
     const button = el('button', 'chip' + (minutes === chip.minutes ? ' on' : ''), chip.label); button.type = 'button';
     button.addEventListener('click', () => { minutes = minutes === chip.minutes ? null : chip.minutes; durationButtons.forEach((b, i) => b.classList.toggle('on', minutes === DURATION_CHIPS[i].minutes)); }); durationButtons.push(button); duration.append(button);
-  }); form.append(duration);
+  }); details.append(duration);
 
   const triggerLabel = el('label', 'field'); triggerLabel.append(el('span', '', 'Déclencheur (facultatif)'));
   const trigger = el('select', 'inp'); const noTrigger = el('option', '', 'Aucun'); noTrigger.value = ''; trigger.append(noTrigger);
@@ -129,7 +131,7 @@ export function openEpisode(ctx, episode) {
   if (episode?.trigger_id && !ctx.snap.triggers.some((t) => t.id === episode.trigger_id)) { const o = el('option', '', 'Déclencheur retiré'); o.value = episode.trigger_id; trigger.append(o); }
   const addTrigger = el('button', 'ghost', 'Créer un déclencheur'); addTrigger.type = 'button';
   addTrigger.addEventListener('click', async () => { const label = window.prompt('Nom du déclencheur'); if (!label?.trim()) return; const now = new Date().toISOString(); const item = { id: uuid(), label: label.trim(), archived: false, updated_at: now }; try { await put('triggers', item); await ctx.reload(); const o = el('option', '', item.label); o.value = item.id; trigger.append(o); trigger.value = item.id; } catch { ctx.toast('Impossible de créer ce déclencheur.'); } });
-  triggerLabel.append(trigger, addTrigger); trigger.value = episode?.trigger_id || ''; form.append(triggerLabel);
+  triggerLabel.append(trigger, addTrigger); trigger.value = episode?.trigger_id || ''; details.append(triggerLabel);
 
   const placeLabel = el('label', 'field'); placeLabel.append(el('span', '', 'Lieu (facultatif)'));
   const place = el('select', 'inp');
@@ -149,16 +151,20 @@ export function openEpisode(ctx, episode) {
       try { await put('places', item); await ctx.reload(); const o = el('option', '', item.label); o.value = item.id; place.append(o); place.value = item.id; } catch { ctx.toast('Impossible de créer ce lieu.'); }
       finally { addPlace.disabled = false; }
     }, () => { addPlace.disabled = false; ctx.toast('Position refusée ou indisponible. Tu peux continuer sans lieu.'); }, { enableHighAccuracy: false, timeout: 10000 });
-  }); placeLabel.append(addPlace); form.append(placeLabel);
+  }); placeLabel.append(addPlace); details.append(placeLabel);
 
   const note = el('label', 'field'); note.append(el('span', '', 'Note (facultative)'));
-  const textarea = el('textarea', 'inp'); textarea.rows = 3; textarea.maxLength = 4000; textarea.value = episode?.note ?? ''; note.append(textarea); form.append(note);
+  const textarea = el('textarea', 'inp'); textarea.rows = 3; textarea.maxLength = 4000; textarea.value = episode?.note ?? ''; note.append(textarea); details.append(note);
+  form.append(details);
   const actions = el('div', 'episode-actions'); const cancel = el('button', 'ghost', 'Annuler'); cancel.type = 'button'; cancel.addEventListener('click', close);
   const save = el('button', 'cta', 'Enregistrer'); save.type = 'submit'; save.disabled = !catSelect.value;
   catSelect.addEventListener('change', () => { save.disabled = !catSelect.value; });
-  actions.append(cancel);
-  if (editing) { const del = el('button', 'ghost danger', 'Supprimer'); del.type = 'button'; del.addEventListener('click', async () => { if (!window.confirm('Mettre cet épisode à la corbeille ? Tu pourras le restaurer pendant 30 jours.')) return; del.disabled = true; try { await softDelete(episode.id); close(); await ctx.reload(); ctx.toast('Épisode déplacé dans la corbeille.'); } catch { del.disabled = false; ctx.toast('Impossible de supprimer cet épisode.'); } }); actions.append(del); }
-  actions.append(save); form.append(actions);
+  actions.append(cancel, save); form.append(actions);
+  if (editing) {
+    const deleteRow = el('div', 'episode-delete-row'); const del = el('button', 'ghost danger', 'Supprimer'); del.type = 'button';
+    del.addEventListener('click', async () => { if (!window.confirm('Mettre cet épisode à la corbeille ? Tu pourras le restaurer pendant 30 jours.')) return; del.disabled = true; try { await softDelete(episode.id); close(); await ctx.reload(); ctx.toast('Épisode déplacé dans la corbeille.'); } catch { del.disabled = false; ctx.toast('Impossible de supprimer cet épisode.'); } });
+    deleteRow.append(del); form.append(deleteRow);
+  }
   function close() { modal.remove(); document.removeEventListener('keydown', escape); }
   function escape(event) { if (event.key === 'Escape') close(); }
   modal.addEventListener('click', (event) => { if (event.target === modal) close(); }); document.addEventListener('keydown', escape);

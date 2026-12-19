@@ -1,24 +1,33 @@
 .episode-sheet { z-index: 30; overflow-y: auto; overflow-x: hidden; align-items: flex-start; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); box-sizing: border-box; }
-.episode-form { box-sizing: border-box; width: min(100%, 560px); min-width: 0; max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; margin: auto; padding: 18px 20px max(12px, env(safe-area-inset-bottom)); }
-.episode-form h2 { font-size: 28px; margin: 4px 0 18px; }
-.episode-form .field { display: grid; gap: 7px; margin: 14px 0; color: var(--soft); font-size: 14px; }
+.episode-form { box-sizing: border-box; width: min(100%, 560px); min-width: 0; max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; margin: auto; padding: 16px 20px max(18px, env(safe-area-inset-bottom)); }
+.episode-form h2 { font-size: 26px; margin: 2px 0 12px; }
+.episode-form .field { display: grid; gap: 6px; min-width: 0; margin: 10px 0; color: var(--soft); font-size: 14px; }
 .episode-form .field > span, .episode-form .field-label { color: var(--ink); font-weight: 750; }
-.episode-form .inp { box-sizing: border-box; width: 100%; min-height: 46px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 18%, transparent)); border-radius: 12px; padding: 10px 12px; background: var(--card); color: var(--ink); font: inherit; }
+.episode-form .inp { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 18%, transparent)); border-radius: 12px; padding: 8px 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
 .episode-form textarea.inp { resize: vertical; }
-.episode-form .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-.episode-form .field-label { margin: 16px 0 8px; }
-.episode-form .episode-category-empty { margin: 8px 0 12px; color: var(--soft); }
+.episode-form .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+.episode-form .row2 .field { min-width: 0; }
+.episode-form input[type="date"], .episode-form input[type="time"] { display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+.episode-form .field-label { margin: 12px 0 6px; }
+.episode-form .episode-category-empty { margin: 6px 0 10px; color: var(--soft); }
 .episode-category-create { margin-top: 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--ditto) 8%, var(--card)); }
 .episode-category-create[hidden], .episode-category-error[hidden] { display: none; }
 .episode-category-error { margin: 5px 0; color: #a63232; font-size: 13px; }
 .episode-category-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .episode-category-actions .cta { min-height: 44px; }
-.episode-form .scale, .episode-form .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.episode-form .scale, .episode-form .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 10px; }
 .episode-form .sc, .episode-form .chip { min-width: 44px; min-height: 44px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 18%, transparent)); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; }
 .episode-form .sc.on, .episode-form .chip.on { background: var(--ditto); color: var(--card); border-color: var(--ditto); }
 .episode-form .chip { padding: 0 12px; }
-.episode-form .episode-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px -20px calc(-1 * max(12px, env(safe-area-inset-bottom))); padding: 10px 20px max(12px, env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); z-index: 2; }
-.episode-form .episode-actions .cta { margin-left: auto; }
+.episode-details { margin: 10px 0 2px; }
+.episode-details summary { min-height: 48px; display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; border: 1px solid color-mix(in srgb, var(--ditto) 42%, var(--card)); border-radius: 13px; padding: 0 12px; background: color-mix(in srgb, var(--ditto) 12%, var(--card)); color: var(--ink); font-size: 14px; font-weight: 750; }
+.episode-details summary::-webkit-details-marker { display: none; }
+.episode-details summary::after { content: '+'; display: inline-grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; margin-left: auto; border-radius: 50%; background: var(--ditto); color: var(--card); font-size: 23px; font-weight: 700; line-height: 1; }
+.episode-details[open] summary::after { content: '−'; }
+.episode-form .episode-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.episode-form .episode-actions > button { min-width: 0; width: 100%; min-height: 48px; }
+.episode-form .episode-delete-row { margin-top: 8px; }
+.episode-form .episode-delete-row button { min-height: 44px; }
 .episode-form button:disabled { opacity: .55; }
 .episode-form input, .episode-form select, .episode-form textarea { max-width: 100%; min-width: 0; }
 .episode-form .danger { color: #a63232; }
@@ -29,4 +38,4 @@
 .episode-note { overflow-wrap: anywhere; white-space: pre-wrap; }
 .episode-trash { margin-top: 24px; }
 .episode-trash-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 0; }
-@media (max-width: 380px) { .episode-form { padding-left: 14px; padding-right: 14px; } .episode-form .episode-actions { margin-left: -14px; margin-right: -14px; padding-left: 14px; padding-right: 14px; } .episode-form .row2 { gap: 8px; } .episode-form h2 { font-size: 25px; } }
+@media (max-width: 360px) { .episode-form { padding-left: 14px; padding-right: 14px; } .episode-form .row2 { grid-template-columns: minmax(0, 1fr); gap: 4px; } }

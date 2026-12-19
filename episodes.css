@@ -7,6 +7,12 @@
 .episode-form textarea.inp { resize: vertical; }
 .episode-form .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .episode-form .field-label { margin: 16px 0 8px; }
+.episode-form .episode-category-empty { margin: 8px 0 12px; color: var(--soft); }
+.episode-category-create { margin-top: 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--ditto) 8%, var(--card)); }
+.episode-category-create[hidden], .episode-category-error[hidden] { display: none; }
+.episode-category-error { margin: 5px 0; color: #a63232; font-size: 13px; }
+.episode-category-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.episode-category-actions .cta { min-height: 44px; }
 .episode-form .scale, .episode-form .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
 .episode-form .sc, .episode-form .chip { min-width: 44px; min-height: 44px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 18%, transparent)); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; }
 .episode-form .sc.on, .episode-form .chip.on { background: var(--ditto); color: var(--card); border-color: var(--ditto); }

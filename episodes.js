@@ -53,14 +53,51 @@ export function openEpisode(ctx, episode) {
   const modal = el('div', 'sheet on episode-sheet'); modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-labelledby', 'episode-title');
   const form = el('form', 'sheet-in episode-form');
   const title = el('h2', 'disp', editing ? 'Modifier un épisode' : 'Noter un épisode'); title.id = 'episode-title'; form.append(title);
-  if (!types.length) { form.append(el('p', 'empty', 'Crée une catégorie dans les réglages avant de noter un épisode.')); }
+  const emptyCategoryMessage = !types.length ? el('p', 'empty episode-category-empty', 'Aucune catégorie active. Tu peux en créer une ici pour continuer.') : null;
+  if (emptyCategoryMessage) form.append(emptyCategoryMessage);
 
   const category = el('label', 'field'); category.append(el('span', '', 'Catégorie'));
   const catSelect = el('select', 'inp');
   for (const type of types) { const option = el('option', '', type.label); option.value = type.id; catSelect.append(option); }
   const selectedType = episode?.type_id || (types.length === 1 ? types[0].id : '');
   if (episode && !types.some((type) => type.id === episode.type_id)) { const old = ctx.snap.episode_types.find((type) => type.id === episode.type_id); const option = el('option', '', old?.label ?? 'Catégorie retirée'); option.value = episode.type_id; catSelect.append(option); }
-  catSelect.value = selectedType; category.append(catSelect); form.append(category);
+  catSelect.value = selectedType; catSelect.disabled = !types.length && !episode; category.append(catSelect);
+  const createCategoryButton = el('button', 'ghost', 'Créer une catégorie'); createCategoryButton.type = 'button';
+  const categoryPanel = el('div', 'episode-category-create'); categoryPanel.hidden = true;
+  const categoryName = input('text', '', 'Nom de la catégorie'); categoryName.node.maxLength = 40; categoryName.node.autocomplete = 'off';
+  const categoryError = el('p', 'episode-category-error'); categoryError.setAttribute('role', 'alert'); categoryError.hidden = true;
+  const categoryButtons = el('div', 'episode-category-actions'); const createCategorySave = el('button', 'cta', 'Ajouter la catégorie'); createCategorySave.type = 'button';
+  const createCategoryCancel = el('button', 'ghost', 'Annuler'); createCategoryCancel.type = 'button';
+  categoryButtons.append(createCategoryCancel, createCategorySave); categoryPanel.append(categoryName.wrap, categoryError, categoryButtons);
+  createCategoryButton.addEventListener('click', () => { categoryPanel.hidden = !categoryPanel.hidden; if (!categoryPanel.hidden) categoryName.node.focus(); });
+  createCategoryCancel.addEventListener('click', () => { categoryPanel.hidden = true; categoryName.node.value = ''; categoryError.hidden = true; });
+  categoryName.node.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); createCategorySave.click(); } });
+  let categorySaving = false;
+  const knownTypes = [...ctx.snap.episode_types];
+  const showCategoryError = (message) => { categoryError.textContent = message; categoryError.hidden = false; };
+  createCategorySave.addEventListener('click', async () => {
+    if (categorySaving) return;
+    const label = categoryName.node.value.trim();
+    if (!label) { showCategoryError('Écris un nom pour la catégorie.'); categoryName.node.focus(); return; }
+    const normalized = (value) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+    const duplicate = knownTypes.some((type) => normalized(type.label) === normalized(label));
+    if (duplicate) { showCategoryError('Cette catégorie existe déjà.'); categoryName.node.focus(); return; }
+    categorySaving = true; createCategorySave.disabled = createCategoryCancel.disabled = createCategoryButton.disabled = true; categoryError.hidden = true;
+    const now = new Date().toISOString();
+    const item = { id: uuid(), label, emoji: '', color: '', sort_order: Math.max(-1, ...knownTypes.map((type) => type.sort_order)) + 1, archived: false, updated_at: now };
+    try {
+      await put('episode_types', item);
+      knownTypes.push(item);
+      const option = el('option', '', item.label); option.value = item.id; catSelect.append(option); catSelect.disabled = false; catSelect.value = item.id;
+      save.disabled = false;
+      emptyCategoryMessage?.remove();
+      categoryPanel.hidden = true; categoryName.node.value = '';
+      try { await ctx.reload(); ctx.toast('Catégorie créée.'); }
+      catch { ctx.toast('Catégorie créée. L’affichage n’a pas pu être actualisé.'); }
+    } catch { showCategoryError('Impossible de créer la catégorie. Réessaie.'); }
+    finally { categorySaving = false; createCategorySave.disabled = createCategoryCancel.disabled = createCategoryButton.disabled = false; }
+  });
+  form.append(category, createCategoryButton, categoryPanel);
 
   form.append(el('div', 'field-label', 'Intensité'));
   const scale = el('div', 'scale'); scale.setAttribute('role', 'group'); scale.setAttribute('aria-label', 'Intensité');
@@ -117,7 +154,8 @@ export function openEpisode(ctx, episode) {
   const note = el('label', 'field'); note.append(el('span', '', 'Note (facultative)'));
   const textarea = el('textarea', 'inp'); textarea.rows = 3; textarea.maxLength = 4000; textarea.value = episode?.note ?? ''; note.append(textarea); form.append(note);
   const actions = el('div', 'episode-actions'); const cancel = el('button', 'ghost', 'Annuler'); cancel.type = 'button'; cancel.addEventListener('click', close);
-  const save = el('button', 'cta', 'Enregistrer'); save.type = 'submit'; save.disabled = !types.length;
+  const save = el('button', 'cta', 'Enregistrer'); save.type = 'submit'; save.disabled = !catSelect.value;
+  catSelect.addEventListener('change', () => { save.disabled = !catSelect.value; });
   actions.append(cancel);
   if (editing) { const del = el('button', 'ghost danger', 'Supprimer'); del.type = 'button'; del.addEventListener('click', async () => { if (!window.confirm('Mettre cet épisode à la corbeille ? Tu pourras le restaurer pendant 30 jours.')) return; del.disabled = true; try { await softDelete(episode.id); close(); await ctx.reload(); ctx.toast('Épisode déplacé dans la corbeille.'); } catch { del.disabled = false; ctx.toast('Impossible de supprimer cet épisode.'); } }); actions.append(del); }
   actions.append(save); form.append(actions);

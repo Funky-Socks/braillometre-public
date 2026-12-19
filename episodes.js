@@ -46,13 +46,16 @@ export function renderHistory(ctx) {
 }
 
 export function openEpisode(ctx, episode) {
+  const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const returnFocusSelector = returnFocus?.id ? `#${CSS.escape(returnFocus.id)}`
+    : returnFocus?.dataset.episode ? `[data-episode="${CSS.escape(returnFocus.dataset.episode)}"]` : null;
   const editing = Boolean(episode);
   const types = activeTypes(ctx.snap);
   const zone = episode?.occurred_tz || deviceZone();
   const initialDate = episode ? localParts(episode.occurred_at, zone) : localParts(new Date(), zone);
   const modal = el('div', 'sheet on episode-sheet'); modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-labelledby', 'episode-title');
   const form = el('form', 'sheet-in episode-form');
-  const title = el('h2', 'disp', editing ? 'Modifier un épisode' : 'Noter un épisode'); title.id = 'episode-title'; form.append(title);
+  const title = el('h2', 'disp', editing ? 'Modifier un épisode' : 'Noter un épisode'); title.id = 'episode-title'; title.tabIndex = -1; form.append(title);
   const emptyCategoryMessage = !types.length ? el('p', 'empty episode-category-empty', 'Aucune catégorie active. Tu peux en créer une ici pour continuer.') : null;
   if (emptyCategoryMessage) form.append(emptyCategoryMessage);
 
@@ -69,8 +72,12 @@ export function openEpisode(ctx, episode) {
   const categoryButtons = el('div', 'episode-category-actions'); const createCategorySave = el('button', 'cta', 'Ajouter la catégorie'); createCategorySave.type = 'button';
   const createCategoryCancel = el('button', 'ghost', 'Annuler'); createCategoryCancel.type = 'button';
   categoryButtons.append(createCategoryCancel, createCategorySave); categoryPanel.append(categoryName.wrap, categoryError, categoryButtons);
-  createCategoryButton.addEventListener('click', () => { categoryPanel.hidden = !categoryPanel.hidden; if (!categoryPanel.hidden) categoryName.node.focus(); });
-  createCategoryCancel.addEventListener('click', () => { categoryPanel.hidden = true; categoryName.node.value = ''; categoryError.hidden = true; });
+  createCategoryButton.addEventListener('click', () => {
+    categoryPanel.hidden = !categoryPanel.hidden;
+    if (!categoryPanel.hidden) categoryName.node.focus({ preventScroll: true });
+    else createCategoryButton.focus({ preventScroll: true });
+  });
+  createCategoryCancel.addEventListener('click', () => { categoryName.node.blur(); categoryPanel.hidden = true; categoryName.node.value = ''; categoryError.hidden = true; createCategoryButton.focus({ preventScroll: true }); });
   categoryName.node.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); createCategorySave.click(); } });
   let categorySaving = false;
   const knownTypes = [...ctx.snap.episode_types];
@@ -91,11 +98,12 @@ export function openEpisode(ctx, episode) {
       const option = el('option', '', item.label); option.value = item.id; catSelect.append(option); catSelect.disabled = false; catSelect.value = item.id;
       save.disabled = false;
       emptyCategoryMessage?.remove();
+      categoryName.node.blur();
       categoryPanel.hidden = true; categoryName.node.value = '';
       try { await ctx.reload(); ctx.toast('Catégorie créée.'); }
       catch { ctx.toast('Catégorie créée. L’affichage n’a pas pu être actualisé.'); }
-    } catch { showCategoryError('Impossible de créer la catégorie. Réessaie.'); }
-    finally { categorySaving = false; createCategorySave.disabled = createCategoryCancel.disabled = createCategoryButton.disabled = false; }
+    } catch { showCategoryError('Impossible de créer la catégorie. Réessaie.'); categoryName.node.focus({ preventScroll: true }); }
+    finally { categorySaving = false; createCategorySave.disabled = createCategoryCancel.disabled = createCategoryButton.disabled = false; if (categoryPanel.hidden) createCategoryButton.focus({ preventScroll: true }); }
   });
   form.append(category, createCategoryButton, categoryPanel);
 
@@ -165,8 +173,20 @@ export function openEpisode(ctx, episode) {
     del.addEventListener('click', async () => { if (!window.confirm('Mettre cet épisode à la corbeille ? Tu pourras le restaurer pendant 30 jours.')) return; del.disabled = true; try { await softDelete(episode.id); close(); await ctx.reload(); ctx.toast('Épisode déplacé dans la corbeille.'); } catch { del.disabled = false; ctx.toast('Impossible de supprimer cet épisode.'); } });
     deleteRow.append(del); form.append(deleteRow);
   }
-  function close() { modal.remove(); document.removeEventListener('keydown', escape); }
-  function escape(event) { if (event.key === 'Escape') close(); }
+  function close() {
+    modal.remove(); document.removeEventListener('keydown', escape);
+    const target = returnFocus?.isConnected ? returnFocus : (returnFocusSelector ? document.querySelector(returnFocusSelector) : null);
+    target?.focus({ preventScroll: true });
+  }
+  function escape(event) {
+    if (event.key !== 'Escape') return;
+    if (!categoryPanel.hidden) {
+      if (categorySaving) return;
+      categoryName.node.blur(); categoryPanel.hidden = true; categoryName.node.value = ''; categoryError.hidden = true; createCategoryButton.focus({ preventScroll: true }); return;
+    }
+    if (details.open) { details.open = false; details.querySelector('summary')?.focus({ preventScroll: true }); return; }
+    close();
+  }
   modal.addEventListener('click', (event) => { if (event.target === modal) close(); }); document.addEventListener('keydown', escape);
   form.addEventListener('submit', async (event) => {
     event.preventDefault(); if (save.disabled) return;
@@ -190,6 +210,6 @@ export function openEpisode(ctx, episode) {
       catch { ctx.toast('Épisode enregistré, mais l’affichage n’a pas pu être actualisé.'); }
     } catch { save.disabled = cancel.disabled = false; ctx.toast('Impossible d’enregistrer. Tes réponses sont encore là.'); }
   });
-  modal.append(form); document.body.append(modal); (catSelect.value ? scale : catSelect).focus();
+  modal.append(form); document.body.append(modal); title.focus({ preventScroll: true });
   return modal;
 }

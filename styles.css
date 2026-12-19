@@ -21,6 +21,8 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
+body{overflow-x:hidden;overflow-wrap:anywhere}
+button,summary,.place,.stub,.barh,.stat,.callout{min-width:0;overflow-wrap:anywhere}
 body{
   background:var(--paper); color:var(--ink);
   font-family:'Archivo','Helvetica Neue',Arial,sans-serif;
@@ -33,7 +35,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 :focus-visible{outline:2.5px solid var(--ditto);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-.shell{width:100%;max-width:414px;background:var(--card);min-height:100vh;min-height:100dvh;
+.shell{width:100%;max-width:414px;background:var(--card);min-height:100vh;min-height:100dvh;min-width:0;overflow-x:clip;
   position:relative;display:flex;flex-direction:column;
   box-shadow:0 0 0 1px var(--rule)}
 
@@ -81,7 +83,7 @@ main{flex:1;overflow-y:auto;padding-bottom:86px}
 .sect{font-size:17px;font-weight:800;margin:26px 0 12px;display:flex;
   align-items:baseline;justify-content:space-between}
 .sect em{font-style:normal;font-family:'Archivo',sans-serif;font-size:12px;
-  font-weight:500;color:var(--soft)}
+  font-weight:500;color:var(--soft);min-width:0;overflow-wrap:anywhere}
 .stub{display:flex;gap:12px;padding:14px;width:100%;text-align:left;align-items:flex-start;
   background:var(--field);border:2px solid var(--rule);border-radius:12px;margin-bottom:11px}
 .stub:nth-child(even){transform:rotate(.5deg)}

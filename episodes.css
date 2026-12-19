@@ -4,6 +4,8 @@
 .episode-form .field { display: grid; gap: 6px; min-width: 0; margin: 10px 0; color: var(--soft); font-size: 14px; }
 .episode-form .field > span, .episode-form .field-label { color: var(--ink); font-weight: 750; }
 .episode-form .inp { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 18%, transparent)); border-radius: 12px; padding: 8px 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
+.episode-form button, .episode-form input, .episode-form select, .episode-form textarea { font-size: 16px; }
+.episode-form :focus-visible { outline: 3px solid var(--ditto); outline-offset: 2px; }
 .episode-form textarea.inp { resize: vertical; }
 .episode-form .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
 .episode-form .row2 .field { min-width: 0; }

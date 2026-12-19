@@ -1,6 +1,6 @@
 /* Braillomètre offline shell. Keep this list in sync with web/ using
  * tools/update-sw-cache.mjs after adding a module or asset. */
-const CACHE_NAME = "braillo-cc8754b4b27e";
+const CACHE_NAME = "braillo-a39de150df83";
 const CACHE_PREFIX = "braillo-";
 const APP_ROOT = new URL("./", self.registration.scope);
 // BEGIN PRECACHE
@@ -31,7 +31,9 @@ const PRECACHE = [
 
 self.addEventListener("install", (event) => {
   // A failed addAll rejects installation, leaving the currently active worker intact.
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)));
+  // `reload` bypasses a stale intermediary HTTP cache when a new worker installs.
+  const requests = PRECACHE.map((url) => new Request(url, { cache: "reload" }));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)));
 });
 
 self.addEventListener("activate", (event) => {
@@ -48,7 +50,9 @@ self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== APP_ROOT.origin || !requestUrl.href.startsWith(APP_ROOT.href)) return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    // Restrict reads to this release. A global caches.match can resurrect an
+    // entry from an older cache while activation is still settling.
+    caches.open(CACHE_NAME).then((cache) => cache.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((response) => {
         if (response.ok && new URL(event.request.url).origin === self.location.origin) {
@@ -57,9 +61,9 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       }).catch(() => {
-        if (event.request.mode === "navigate") return caches.match(APP_ROOT);
+        if (event.request.mode === "navigate") return cache.match(APP_ROOT);
         return Response.error();
       });
-    })
+    }))
   );
 });

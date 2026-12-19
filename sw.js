@@ -1,19 +1,19 @@
 /* Braillomètre offline shell. Keep this list in sync with web/ using
  * tools/update-sw-cache.mjs after adding a module or asset. */
-const CACHE_NAME = "braillo-42e905a7eb54";
+const CACHE_NAME = "braillo-categories-2";
 const CACHE_PREFIX = "braillo-";
 const APP_ROOT = new URL("./", self.registration.scope);
 // BEGIN PRECACHE
 const PRECACHE = [
   "./",
-  "./app.js",
+  "./app.js?v=categories-2",
   "./apple-touch-icon.png",
   "./backup.css",
   "./backup.js",
   "./constants.js",
   "./db.js",
   "./episodes.css",
-  "./episodes.js",
+  "./episodes.js?v=categories-2",
   "./fonts/Archivo-OFL.txt",
   "./fonts/Archivo.ttf",
   "./fonts/Fraunces-OFL.txt",
@@ -88,9 +88,9 @@ const PRECACHE = [
   "./peanut/series/4-1.webp",
   "./peanut/series/4-2.webp",
   "./peanut/series/4-3.webp",
-  "./series.js",
+  "./series.js?v=categories-2",
   "./stats.js",
-  "./styles.css",
+  "./styles.css?v=categories-2",
   "./time.js"
 ];
 // END PRECACHE
@@ -99,7 +99,7 @@ self.addEventListener("install", (event) => {
   // A failed addAll rejects installation, leaving the currently active worker intact.
   // `reload` bypasses a stale intermediary HTTP cache when a new worker installs.
   const requests = PRECACHE.map((url) => new Request(url, { cache: "reload" }));
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -107,7 +107,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) => Promise.all(
       keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
         .map((key) => caches.delete(key))
-    ))
+    )).then(() => self.clients.claim())
   );
 });
 

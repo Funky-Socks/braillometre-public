@@ -1,7 +1,7 @@
 import { put, softDelete, restore, uuid } from './db.js';
 import { deviceZone, localParts, zonedToUtc, fmtEpisodeWhen } from './time.js';
 import { DURATION_CHIPS, INTENSITY_LABELS } from './constants.js';
-import { iconUrl, createSeriesPicker } from './series.js';
+import { iconUrl, createSeriesPicker } from './series.js?v=categories-2';
 
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);

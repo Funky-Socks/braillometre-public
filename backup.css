@@ -1,0 +1,10 @@
+.backup-view { display: grid; gap: 1rem; padding: 1rem; }
+.backup-view h2, .backup-view h3, .backup-view p { margin: 0; }
+.backup-reminder, .backup-alert { line-height: 1.5; }
+.backup-alert { padding: .8rem; border-radius: .75rem; background: #fff1d6; color: #563700; }
+.backup-form { display: grid; gap: .75rem; }
+.backup-view input[type="password"], .backup-view input[type="file"] { box-sizing: border-box; width: 100%; min-height: 44px; }
+.backup-view button { min-height: 44px; padding: .65rem 1rem; border: 0; border-radius: 999px; font: inherit; cursor: pointer; }
+.backup-view button:disabled { opacity: .6; cursor: wait; }
+.backup-preview { display: grid; gap: .75rem; line-height: 1.5; }
+.backup-preview:empty { display: none; }

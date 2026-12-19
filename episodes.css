@@ -20,6 +20,10 @@
 .episode-form .scale, .episode-form .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 10px; }
 .episode-form .sc, .episode-form .chip { min-width: 44px; min-height: 44px; border: 1px solid var(--line, color-mix(in srgb, var(--ink) 18%, transparent)); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; }
 .episode-form .sc.on, .episode-form .chip.on { background: var(--ditto); color: var(--card); border-color: var(--ditto); }
+.episode-form .scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.episode-form .sc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 72px; padding: 4px 1px; }
+.episode-peanut { display: block; width: 36px; height: 36px; max-width: 100%; object-fit: contain; }
+.episode-intensity-number { line-height: 1; }
 .episode-form .chip { padding: 0 12px; }
 .episode-details { margin: 10px 0 2px; }
 .episode-details summary { min-height: 48px; display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; border: 1px solid color-mix(in srgb, var(--ditto) 42%, var(--card)); border-radius: 13px; padding: 0 12px; background: color-mix(in srgb, var(--ditto) 12%, var(--card)); color: var(--ink); font-size: 14px; font-weight: 750; }
@@ -37,6 +41,8 @@
 .episode-history h1 { margin: 10px 0 18px; font-size: 30px; }
 .episode-row { display: grid; gap: 5px; width: 100%; padding: 14px 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
 .episode-row > span { color: var(--soft); font-size: 13px; }
+.episode-history-intensity { display: inline-flex; align-items: center; gap: 6px; }
+.episode-history-peanut { width: 28px; height: 28px; object-fit: contain; flex: 0 0 auto; }
 .episode-note { overflow-wrap: anywhere; white-space: pre-wrap; }
 .episode-trash { margin-top: 24px; }
 .episode-trash-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 0; }

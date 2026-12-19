@@ -70,6 +70,13 @@ main{flex:1;overflow-y:auto;padding-bottom:86px}
   color:var(--stamp);font-size:11px;font-weight:800;letter-spacing:.05em;
   padding:5px 9px;border-radius:5px;transform:rotate(-13deg)}
 .sun{position:absolute;left:12px;top:18px;opacity:.5}
+.cert-peanut{position:absolute;width:clamp(42px,14vw,54px);height:clamp(42px,14vw,54px);left:12px;top:14px;object-fit:contain;pointer-events:none}
+.episode-peanut{width:42px;height:42px;object-fit:contain;display:block}
+.peanut-empty{text-align:center}
+.peanut-empty>.peanut{width:88px;height:88px;object-fit:contain;display:block;margin:12px auto 0}
+.peanut-empty .empty{padding:8px 18px 20px;margin:0}
+.onboard-peanut{display:flex;justify-content:center;margin:2px auto 8px}
+.onboard-peanut .peanut{width:92px;height:92px;object-fit:contain}
 
 /* ---- buttons ---- */
 .cta{display:block;width:100%;background:var(--ditto);color:var(--onacc);

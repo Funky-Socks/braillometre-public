@@ -25,7 +25,10 @@ export function renderHistory(ctx) {
   for (const episode of liveEpisodes(ctx.snap)) {
     const row = el('button', 'episode-row'); row.type = 'button';
     row.append(el('b', '', types.get(episode.type_id) ?? 'Catégorie retirée'));
-    row.append(el('span', '', `${fmtEpisodeWhen(episode.occurred_at, episode.occurred_tz)} · Intensité ${episode.intensity}/5`));
+    row.append(el('span', '', fmtEpisodeWhen(episode.occurred_at, episode.occurred_tz)));
+    const intensityMeta = el('span', 'episode-history-intensity');
+    const peanut = el('img', 'episode-history-peanut'); peanut.src = new URL(`./peanut/${episode.intensity + 4}.webp`, import.meta.url).href; peanut.alt = ''; peanut.setAttribute('aria-hidden', 'true');
+    intensityMeta.append(peanut, el('span', '', `Intensité ${episode.intensity}/5`)); row.append(intensityMeta);
     if (episode.note) row.append(el('span', 'episode-note', episode.note));
     row.addEventListener('click', () => openEpisode(ctx, episode));
     section.append(row);
@@ -112,7 +115,9 @@ export function openEpisode(ctx, episode) {
   let intensity = episode?.intensity || 0;
   const intensityButtons = [];
   INTENSITY_LABELS.forEach((label, index) => {
-    const n = index + 1; const button = el('button', 'sc' + (intensity === n ? ' on' : ''), String(n)); button.type = 'button'; button.title = label; button.setAttribute('aria-label', `${n} sur 5 : ${label}`); button.setAttribute('aria-pressed', String(intensity === n));
+    const n = index + 1; const button = el('button', 'sc' + (intensity === n ? ' on' : '')); button.type = 'button'; button.title = label; button.setAttribute('aria-label', `${n} sur 5 : ${label}`); button.setAttribute('aria-pressed', String(intensity === n));
+    const sticker = el('img', 'episode-peanut'); sticker.src = new URL(`./peanut/${n + 4}.webp`, import.meta.url).href; sticker.alt = ''; sticker.setAttribute('aria-hidden', 'true');
+    button.append(sticker, el('span', 'episode-intensity-number', String(n)));
     button.addEventListener('click', () => { intensity = n; intensityButtons.forEach((b, i) => { b.classList.toggle('on', i + 1 === n); b.setAttribute('aria-pressed', String(i + 1 === n)); }); });
     intensityButtons.push(button); scale.append(button);
   }); form.append(scale);

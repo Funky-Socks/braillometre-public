@@ -21,3 +21,50 @@ export function iconUrl(id, intensity) {
   const column = n < choice.level ? n - 1 : n - 2;
   return `./peanut/series/${choice.sticker}-${column}.webp`;
 }
+
+// One independent picker per category form, including the inline episode form.
+export function createSeriesPicker(initialId) {
+  const options = [{ id: '', label: 'Pleurs (par défaut)' }, ...series];
+  const element = document.createElement('fieldset');
+  element.className = 'category-series';
+  element.innerHTML = `<legend>Série d’icônes</legend>
+    <button type="button" class="series-choice series-toggle" aria-expanded="false"></button>
+    <div class="series-list" hidden></div>`;
+  const toggle = element.querySelector('.series-toggle');
+  const list = element.querySelector('.series-list');
+  let selected;
+
+  function expand(open) {
+    toggle.setAttribute('aria-expanded', String(open));
+    list.hidden = !open;
+  }
+  function select(id) {
+    selected = options.find(option => option.id === id) || options[0];
+    for (const button of list.children) {
+      const on = button.dataset.series === selected.id;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+      if (on) toggle.innerHTML = button.innerHTML;
+    }
+    toggle.setAttribute('aria-label', 'Changer de série, choix actuel : ' + selected.label);
+    expand(false);
+  }
+
+  for (const { id, label } of options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'series-choice';
+    button.dataset.series = id;
+    button.innerHTML = `<span>${label}</span><span class="series-preview">${[1,2,3,4,5]
+      .map(n => `<img src="${iconUrl(id,n)}" alt="" loading="lazy">`).join('')}</span>`;
+    button.onclick = () => { select(id); toggle.focus(); };
+    list.append(button);
+  }
+  toggle.onclick = () => expand(list.hidden);
+  select(initialId);
+  return {
+    element,
+    fields: () => selected.id ? { iconSeries: selected.id } : {},
+    reset: () => select(initialId),
+  };
+}

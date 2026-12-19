@@ -1,7 +1,7 @@
 import { put, softDelete, restore, uuid } from './db.js';
 import { deviceZone, localParts, zonedToUtc, fmtEpisodeWhen } from './time.js';
 import { DURATION_CHIPS, INTENSITY_LABELS } from './constants.js';
-import { iconUrl } from './series.js';
+import { iconUrl, createSeriesPicker } from './series.js';
 
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
@@ -96,16 +96,17 @@ export function openEpisode(ctx, episode) {
   const createCategoryButton = el('button', 'ghost', 'Créer une catégorie'); createCategoryButton.type = 'button';
   const categoryPanel = el('div', 'episode-category-create'); categoryPanel.hidden = true;
   const categoryName = input('text', '', 'Nom de la catégorie'); categoryName.node.maxLength = 40; categoryName.node.autocomplete = 'off';
+  const picker = createSeriesPicker();
   const categoryError = el('p', 'episode-category-error'); categoryError.setAttribute('role', 'alert'); categoryError.hidden = true;
   const categoryButtons = el('div', 'episode-category-actions'); const createCategorySave = el('button', 'cta', 'Ajouter la catégorie'); createCategorySave.type = 'button';
   const createCategoryCancel = el('button', 'ghost', 'Annuler'); createCategoryCancel.type = 'button';
-  categoryButtons.append(createCategoryCancel, createCategorySave); categoryPanel.append(categoryName.wrap, categoryError, categoryButtons);
+  categoryButtons.append(createCategoryCancel, createCategorySave); categoryPanel.append(categoryName.wrap, picker.element, categoryError, categoryButtons);
   createCategoryButton.addEventListener('click', () => {
     categoryPanel.hidden = !categoryPanel.hidden;
     if (!categoryPanel.hidden) categoryName.node.focus({ preventScroll: true });
     else createCategoryButton.focus({ preventScroll: true });
   });
-  createCategoryCancel.addEventListener('click', () => { categoryName.node.blur(); categoryPanel.hidden = true; categoryName.node.value = ''; categoryError.hidden = true; createCategoryButton.focus({ preventScroll: true }); });
+  createCategoryCancel.addEventListener('click', () => { categoryName.node.blur(); categoryPanel.hidden = true; categoryName.node.value = ''; picker.reset(); categoryError.hidden = true; createCategoryButton.focus({ preventScroll: true }); });
   categoryName.node.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); createCategorySave.click(); } });
   let categorySaving = false;
   const knownTypes = [...ctx.snap.episode_types];
@@ -119,7 +120,7 @@ export function openEpisode(ctx, episode) {
     if (duplicate) { showCategoryError('Cette catégorie existe déjà.'); categoryName.node.focus(); return; }
     categorySaving = true; createCategorySave.disabled = createCategoryCancel.disabled = createCategoryButton.disabled = true; categoryError.hidden = true;
     const now = new Date().toISOString();
-    const item = { id: uuid(), label, emoji: '', color: '', sort_order: Math.max(-1, ...knownTypes.map((type) => type.sort_order)) + 1, archived: false, updated_at: now };
+    const item = { id: uuid(), label, emoji: '', color: '', sort_order: Math.max(-1, ...knownTypes.map((type) => type.sort_order)) + 1, archived: false, updated_at: now, ...picker.fields() };
     try {
       await put('episode_types', item);
       knownTypes.push(item);
@@ -128,6 +129,7 @@ export function openEpisode(ctx, episode) {
       emptyCategoryMessage?.remove();
       categoryName.node.blur();
       categoryPanel.hidden = true; categoryName.node.value = '';
+      picker.reset();
       try { await ctx.reload(); ctx.toast('Catégorie créée.'); }
       catch { ctx.toast('Catégorie créée. L’affichage n’a pas pu être actualisé.'); }
     } catch { showCategoryError('Impossible de créer la catégorie. Réessaie.'); categoryName.node.focus({ preventScroll: true }); }
@@ -239,7 +241,7 @@ export function openEpisode(ctx, episode) {
     if (event.key !== 'Escape') return;
     if (!categoryPanel.hidden) {
       if (categorySaving) return;
-      categoryName.node.blur(); categoryPanel.hidden = true; categoryName.node.value = ''; categoryError.hidden = true; createCategoryButton.focus({ preventScroll: true }); return;
+      createCategoryCancel.click(); return;
     }
     if (!placePanel.hidden) {
       if (placeSaving) return;
